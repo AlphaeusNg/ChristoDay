@@ -99,6 +99,12 @@ assert.match(installIcon, /<text\b[^>]*>CD<\/text>/, "install icon must display 
 const rawIndex = readFileSync(join(root, "index.html"), "utf8");
 const versionId = /id: "([^"]+)"/.exec(readFileSync(join(root, "js/version.js"), "utf8"))[1];
 const index = rawIndex.replaceAll(`?v=${versionId}`, "");
+assert.equal([...index.matchAll(/<h1(?=[\s/>])[^>]*>/gi)].length, 1, "page must have exactly one h1");
+assert.match(
+  index,
+  /<header class="topbar">\s*<h1 class="sr-only">ChristoDay<\/h1>/,
+  "the first child of the top header must be the visually hidden ChristoDay heading",
+);
 const planPreloadIndex = index.indexOf('rel="preload" href="data/segments.json"');
 const biblePreconnectIndex = index.indexOf('rel="preconnect" href="https://bolls.life"');
 const workerRegistrationIndex = index.indexOf('navigator.serviceWorker.register("./sw.js")');

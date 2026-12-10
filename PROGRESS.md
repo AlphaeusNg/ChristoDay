@@ -424,6 +424,11 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-10 — Page heading for assistive tech
+
+A visually hidden <h1 class="sr-only">ChristoDay</h1> is the first child of the top header, a banner landmark. The page has exactly one h1. The visible brand title is unchanged.
+Version `2026.12.10.2`.
+
 ### 2026-12-10 — PWA install icon
 
 `assets/icon.svg` reuses the inline favicon design and appears in the manifest icons and the offline precache.
