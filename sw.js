@@ -27,6 +27,7 @@ const PRECACHE = [
   "./js/app.js",
   "./data/segments.json",
   "./manifest.webmanifest",
+  "./assets/icon.svg",
   "./404.html",
 ];
 

@@ -62,6 +62,7 @@ for (const reference of precache) {
 }
 
 const requiredRuntime = [
+  "./assets/icon.svg",
   "./js/version.js",
   "./js/schedule.js",
   "./js/red-letter.js",
@@ -82,6 +83,18 @@ const requiredRuntime = [
 for (const reference of requiredRuntime) {
   assert(precache.includes(reference), `PRECACHE omits runtime file ${reference}`);
 }
+
+const manifest = JSON.parse(readFileSync(join(root, "manifest.webmanifest"), "utf8"));
+assert(Array.isArray(manifest.icons), "manifest must declare an icons array");
+assert(
+  manifest.icons.some((icon) =>
+    icon?.src === "./assets/icon.svg" && icon.type === "image/svg+xml" && icon.sizes === "any"
+  ),
+  "manifest must include the scalable ChristoDay icon",
+);
+const installIcon = readFileSync(join(root, "assets/icon.svg"), "utf8");
+assert.match(installIcon, /\bviewBox="0 0 64 64"/, "install icon must use a 64 × 64 viewBox");
+assert.match(installIcon, /<text\b[^>]*>CD<\/text>/, "install icon must display CD");
 
 const rawIndex = readFileSync(join(root, "index.html"), "utf8");
 const versionId = /id: "([^"]+)"/.exec(readFileSync(join(root, "js/version.js"), "utf8"))[1];

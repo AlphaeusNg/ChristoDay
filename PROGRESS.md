@@ -424,6 +424,11 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-10 — PWA install icon
+
+`assets/icon.svg` reuses the inline favicon design and appears in the manifest icons and the offline precache.
+Version `2026.12.10.1`.
+
 ### Cycle 53 — Offline slot count on WEB availability (2026-10-05)
 
 WEB availability appends `N of 30 offline slots used` and, when slots are in use,
