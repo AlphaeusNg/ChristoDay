@@ -68,29 +68,6 @@
     return ChristoState.ensureDay(state, ymd);
   }
 
-  function computeStreak(todayYmd) {
-    // Count consecutive weekdays completed ending at today (or last weekday)
-    let streak = 0;
-    let ymd = todayYmd;
-    const wd = ChristoSchedule.weekdayOfYmd(ymd);
-    if (wd === 0 || wd === 6) {
-      // walk back to Friday
-      while (ChristoSchedule.weekdayOfYmd(ymd) === 0 || ChristoSchedule.weekdayOfYmd(ymd) === 6) {
-        ymd = ChristoSchedule.addDaysYmd(ymd, -1);
-      }
-    }
-    for (let i = 0; i < 400; i++) {
-      const w = ChristoSchedule.weekdayOfYmd(ymd);
-      if (w >= 1 && w <= 5) {
-        if (state.days?.[ymd]?.completed) streak++;
-        else break;
-      }
-      ymd = ChristoSchedule.addDaysYmd(ymd, -1);
-      if (ymd < (plan?.meta?.startDate || "2026-06-15")) break;
-    }
-    return streak;
-  }
-
   function countCompleted() {
     if (!plan) return 0;
     return Object.entries(state.days || {}).filter(
@@ -99,16 +76,6 @@
         ChristoState.validYmd(ymd) &&
         ChristoSchedule.resolveReading(plan, ymd).kind === "reading"
     ).length;
-  }
-
-  function previousWeekdayYmd(fromYmd) {
-    let ymd = ChristoSchedule.addDaysYmd(fromYmd, -1);
-    for (let i = 0; i < 8; i++) {
-      const w = ChristoSchedule.weekdayOfYmd(ymd);
-      if (w >= 1 && w <= 5) return ymd;
-      ymd = ChristoSchedule.addDaysYmd(ymd, -1);
-    }
-    return ymd;
   }
 
   function lastIncompleteYmd(fromYmd) {
@@ -133,7 +100,7 @@
   function renderYesterdayLine(ymd) {
     const el = $("#yesterday-line");
     if (!el) return;
-    const prev = previousWeekdayYmd(ymd);
+    const prev = ChristoSchedule.previousWeekdayYmd(ymd);
     const note = String(state.days?.[prev]?.journal || "").trim();
     if (!note) {
       el.hidden = true;
@@ -479,7 +446,9 @@
 
   function updateMeta() {
     const today = observedToday || ChristoSchedule.partsInSingapore().ymd;
-    $("#stat-streak").textContent = String(computeStreak(today));
+    $("#stat-streak").textContent = String(
+      ChristoSchedule.computeStreak(today, state.days, plan?.meta?.startDate || "2026-06-15")
+    );
     $("#stat-done").textContent = String(countCompleted());
     renderWeeklyCatchUp(today);
   }
