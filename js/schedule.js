@@ -297,6 +297,35 @@
     }).format(dt);
   }
 
+  function previousWeekdayYmd(fromYmd) {
+    let ymd = addDaysYmd(fromYmd, -1);
+    for (let i = 0; i < 8; i++) {
+      const w = weekdayOfYmd(ymd);
+      if (w >= 1 && w <= 5) return ymd;
+      ymd = addDaysYmd(ymd, -1);
+    }
+    return ymd;
+  }
+
+  function computeStreak(todayYmd, days, startDate = START) {
+    const weekday = weekdayOfYmd(todayYmd);
+    let ymd = todayYmd;
+    if (weekday === 0 || weekday === 6 || !days?.[todayYmd]?.completed) {
+      ymd = previousWeekdayYmd(todayYmd);
+    }
+
+    let streak = 0;
+    for (let i = 0; i < 400 && ymd >= startDate; i++) {
+      const w = weekdayOfYmd(ymd);
+      if (w >= 1 && w <= 5) {
+        if (!days?.[ymd]?.completed) break;
+        streak++;
+      }
+      ymd = addDaysYmd(ymd, -1);
+    }
+    return streak;
+  }
+
   global.ChristoSchedule = {
     TZ,
     START,
@@ -305,6 +334,8 @@
     resolveReading,
     formatDisplayDate,
     weeklyIncompleteDates,
+    computeStreak,
+    previousWeekdayYmd,
     addDaysYmd,
     weekdayOfYmd,
     countWeekdayInclusive,

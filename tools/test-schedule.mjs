@@ -223,5 +223,28 @@ assert(JSON.stringify(S.weeklyIncompleteDates("2026-06-21", {})) ===
 assert(S.weeklyIncompleteDates("2026-06-14", {}).length === 0, "catch-up does not invent readings before the epoch");
 assert(S.weeklyIncompleteDates("invalid", {}).length === 0, "catch-up rejects malformed dates");
 
+{
+  const monThu = {
+    "2026-12-07": { completed: true },
+    "2026-12-08": { completed: true },
+    "2026-12-09": { completed: true },
+    "2026-12-10": { completed: true },
+  };
+  const monFri = { ...monThu, "2026-12-11": { completed: true } };
+  const fridayIncomplete = { ...monThu, "2026-12-11": { completed: false } };
+  const wednesdayGap = { ...monThu, "2026-12-09": { completed: false } };
+  const thursdayOnly = { "2026-12-10": { completed: true } };
+
+  assert(S.computeStreak("2026-12-11", monThu) === 4, "Friday with no entry carries over 4 weekdays");
+  assert(S.computeStreak("2026-12-11", fridayIncomplete) === 4, "Incomplete Friday carries over 4 weekdays");
+  assert(S.computeStreak("2026-12-14", monFri) === 5, "Incomplete Monday carries over 5 weekdays");
+  assert(S.computeStreak("2026-12-11", monFri) === 5, "Completed Friday counts toward 5 weekdays");
+  assert(S.computeStreak("2026-12-12", monFri) === 5, "Saturday carries over 5 weekdays from Friday");
+  assert(S.computeStreak("2026-12-13", monFri) === 5, "Sunday carries over 5 weekdays from Friday");
+  assert(S.computeStreak("2026-12-11", wednesdayGap) === 1, "Friday streak stops at the Wednesday gap");
+  assert(S.computeStreak("2026-12-12", thursdayOnly) === 0, "Saturday after an incomplete Friday has a 0 streak");
+  assert(S.computeStreak("2026-12-11", monThu, "2026-12-11") === 0, "Streak carryover respects the plan start date");
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

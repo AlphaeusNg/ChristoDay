@@ -424,6 +424,11 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-10 — Weekday streak carries over from the previous weekday
+
+When today is a weekday that is not yet completed, the streak now counts back from the previous weekday instead of resetting to 0. Weekend results are unchanged. computeStreak moved to js/schedule.js as a pure function with schedule tests.
+Version `2026.12.10.3`.
+
 ### 2026-12-10 — Page heading for assistive tech
 
 A visually hidden <h1 class="sr-only">ChristoDay</h1> is the first child of the top header, a banner landmark. The page has exactly one h1. The visible brand title is unchanged.
