@@ -334,7 +334,7 @@ test("keeps a restored backup usable when permanent storage is denied", async ({
   await page.evaluate(() => window.seedOtherNote());
   const exported = await downloadJournalState(page);
   expect(exported.days["2026-06-16"].journal).toBe(backup.state.days["2026-06-16"].journal);
-  expect(exported.days["2026-06-17"]).toBeUndefined();
+  expect(exported.days["2026-06-17"].journal).toBe("Other tab");
 });
 
 test("prefetches the next weekday in the selected translation", async ({ page }) => {
@@ -2062,4 +2062,54 @@ test("two tabs retain both notes and offline readings until a journal restore re
   await expect(page.locator("#backup-status")).toHaveText("Backup restored.");
   await page.reload();
   expect(await page.evaluate(() => ChristoState.loadState())).toEqual(backup.state);
+});
+
+test("pending restore exports and retries preserve later saves from another tab", async ({ page, context }) => {
+  await page.goto("./?d=2026-06-16&tr=WEB");
+  await expect(page.locator("#passage-body")).toContainText("WEB book");
+  const other = await context.newPage();
+  await mockExternalRequests(other);
+  await other.goto("./?d=2026-12-29&tr=WEB");
+  await other.locator("#journal").fill("Before confirmation");
+
+  const backup = await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    window.allowWrites = () => { Storage.prototype.setItem = original; };
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "christoday.v1") throw new DOMException("Denied", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+    const state = ChristoState.defaultState();
+    ChristoState.ensureDay(state, "2026-06-16").journal = "From backup";
+    return ChristoState.createBackup(state);
+  });
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#backup-file").setInputFiles({
+    name: "restore.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await expect(page.locator("#backup-status")).toContainText("restored for this visit");
+  await expect(page.locator("#journal")).toHaveValue("From backup");
+  await page.locator("#journal").fill("From backup with an unsaved edit");
+
+  await other.goto("./?d=2026-12-30&tr=WEB");
+  await other.locator("#journal").fill("After confirmation");
+  const stored = () => page.evaluate(() => ChristoState.loadState());
+  const beforeExport = await stored();
+  expect(beforeExport.days["2026-12-29"].journal).toBe("Before confirmation");
+  expect(beforeExport.days["2026-12-30"].journal).toBe("After confirmation");
+
+  await page.evaluate(() => window.allowWrites());
+  const exported = await downloadJournalState(page);
+  expect(await stored()).toEqual(beforeExport);
+  expect(exported.days["2026-12-29"]).toBeUndefined();
+  expect(exported.days["2026-12-30"].journal).toBe("After confirmation");
+  expect(exported.days["2026-06-16"].journal).toBe("From backup with an unsaved edit");
+
+  await page.locator("#btn-complete").click();
+  const saved = await stored();
+  expect(saved.days["2026-12-29"]).toBeUndefined();
+  expect(saved.days["2026-12-30"].journal).toBe("After confirmation");
+  expect(saved.days["2026-06-16"]).toMatchObject({
+    journal: "From backup with an unsaved edit", completed: true,
+  });
 });

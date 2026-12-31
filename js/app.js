@@ -11,7 +11,7 @@
   let plan = null;
   let state = ChristoState.loadState();
   let base = ChristoState.hydrateState(state);
-  let pendingRestore = false;
+  let pendingRestore = null;
   let readings = ChristoReadings.load();
   let currentYmd = null;
   let observedToday = null;
@@ -55,10 +55,14 @@
   }
 
   function snapshotForUpdate() {
-    // A restored backup replaces history, including while a failed save awaits retry.
-    if (pendingRestore) return state;
+    // An unreadable original can only be replaced. Otherwise replay changes
+    // since confirmation onto the backup, including this tab's unsaved edits.
+    if (pendingRestore && !pendingRestore.stored) return state;
     const latest = ChristoState.loadState(undefined, { forUpdate: true });
-    return latest && ChristoState.mergeState(base, state, latest);
+    if (!latest) return null;
+    return pendingRestore
+      ? ChristoState.mergeState(pendingRestore.stored, latest, state)
+      : ChristoState.mergeState(base, state, latest);
   }
 
   function saveState() {
@@ -67,7 +71,7 @@
     if (saved) {
       state = next;
       base = ChristoState.hydrateState(next);
-      pendingRestore = false;
+      pendingRestore = null;
     }
     const status = $("#storage-status");
     if (status) {
@@ -247,8 +251,8 @@
       getPlan: () => plan,
       getCurrentYmd: () => currentYmd,
       replaceState: (next) => {
+        pendingRestore = { stored: ChristoState.loadState(undefined, { forUpdate: true }) };
         state = next;
-        pendingRestore = true;
       },
       saveState,
       renderDay,

@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Preserve other tabs’ saves after a failed restore
+
+Restore now records stored history at confirmation. Retries and read-only exports apply later changes from other tabs to the restored journal and its unsaved edits. Playwright covers the two-tab retry and export alongside immediate history replacement.
+
 ### 2026-12-31 — Keep keyboard focus at reading stepper limits
 
 When a focused text-size or line-spacing button disables itself, focus moves to its enabled partner and More options stays open. Initialization, restore and global shortcuts bypass this focus change. Playwright covers all four limits and checks that the size shortcut leaves focus on More options.
