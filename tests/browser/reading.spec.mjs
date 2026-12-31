@@ -164,6 +164,44 @@ test("keeps the last good passage painted while the next fetch runs", async ({ p
   await expect(page.locator("#btn-share")).toBeEnabled();
 });
 
+async function downloadJournalState(page) {
+  const pending = page.waitForEvent("download");
+  await page.locator("#btn-backup").click();
+  const download = await pending;
+  return JSON.parse(await readFile(await download.path(), "utf8")).state;
+}
+
+test("exports both tabs' notes and keeps unsaved edits without writing storage", async ({ page, context }) => {
+  const other = await context.newPage();
+  await mockExternalRequests(other);
+  await page.goto("./?d=2026-12-28&tr=WEB");
+  await other.goto("./?d=2026-12-29&tr=WEB");
+  await page.locator("#journal").fill("Monday");
+  await page.locator("#btn-complete").click();
+  await other.locator("#journal").fill("Tuesday");
+  const stored = await page.evaluate(() => localStorage.getItem("christoday.v1"));
+  const saved = await downloadJournalState(page);
+  expect(saved.days["2026-12-28"].journal).toBe("Monday");
+  expect(saved.days["2026-12-29"].journal).toBe("Tuesday");
+
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("Full", "QuotaExceededError"); };
+  });
+  await page.locator("#journal").fill("Monday draft");
+  const draft = await downloadJournalState(page);
+  expect(draft.days["2026-12-28"].journal).toBe("Monday draft");
+  expect(draft.days["2026-12-29"].journal).toBe("Tuesday");
+  expect(await page.evaluate(() => localStorage.getItem("christoday.v1"))).toBe(stored);
+
+  await page.evaluate(() => {
+    Storage.prototype.getItem = () => { throw new DOMException("Denied", "SecurityError"); };
+  });
+  const local = await downloadJournalState(page);
+  expect(local.days["2026-12-28"].journal).toBe("Monday draft");
+  expect(local.days["2026-12-28"].completed).toBe(true);
+  expect(local.days["2026-12-29"]).toBeUndefined();
+});
+
 test("downloads and safely restores the private journal", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("./?d=2026-06-16&tr=ESV", { waitUntil: "domcontentloaded" });
@@ -254,6 +292,8 @@ test("cancels restore and leaves the changed journal in place", async ({ page })
 test("keeps a restored backup usable when permanent storage is denied", async ({ page }) => {
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;
+    window.seedOtherNote = () => originalSetItem.call(localStorage, "christoday.v1",
+      JSON.stringify({ days: { "2026-06-17": { journal: "Other tab" } } }));
     Storage.prototype.setItem = function setItem(key, value) {
       if (key === "christoday.v1") throw new DOMException("storage denied", "QuotaExceededError");
       return originalSetItem.call(this, key, value);
@@ -291,6 +331,10 @@ test("keeps a restored backup usable when permanent storage is denied", async ({
   await expect(page.locator("#backup-status")).toContainText("restored for this visit");
   await expect(page.locator("#storage-status")).toContainText("may be lost when this tab closes");
   expect(await page.evaluate(() => localStorage.getItem("christoday.v1"))).toBeNull();
+  await page.evaluate(() => window.seedOtherNote());
+  const exported = await downloadJournalState(page);
+  expect(exported.days["2026-06-16"].journal).toBe(backup.state.days["2026-06-16"].journal);
+  expect(exported.days["2026-06-17"]).toBeUndefined();
 });
 
 test("prefetches the next weekday in the selected translation", async ({ page }) => {
