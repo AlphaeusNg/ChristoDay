@@ -228,7 +228,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(stateApi.summarizeBackup({}))), {
   lastYmd: null,
 });
 
-console.log("test-state.mjs: hydration, persistence, backup, summary, focus, spacing, and restore-navigation cases ok");
+
 
 const migrated = stateApi.loadState({ getItem: () => JSON.stringify({ translation: "NIV", days: {
   "2026-06-16": { translation: "NIV", journal: "Keep this note", completed: true },
@@ -237,3 +237,52 @@ assert.equal(migrated.translation, "WEB");
 assert.equal(migrated.days["2026-06-16"].translation, "WEB");
 assert.equal(migrated.days["2026-06-16"].journal, "Keep this note");
 assert.equal(migrated.days["2026-06-16"].completed, true);
+
+{
+  const { defaultState, ensureDay, hydrateState, mergeState } = stateApi;
+  const first = "2026-12-31";
+  const second = "2026-12-28";
+  const base = defaultState();
+  const local = defaultState();
+  const latest = defaultState();
+  ensureDay(local, first).journal = "Thursday";
+  local.passageSize = "lg";
+  ensureDay(latest, second).journal = "Monday";
+  latest.lineSpacing = "open";
+  const remoteDay = ensureDay(latest, first);
+  remoteDay.completed = true;
+  remoteDay.completedAt = "2026-12-31T00:00:00Z";
+  remoteDay.translation = "ESV";
+
+  const merged = mergeState(base, local, latest);
+  assert.equal(merged.days[first].journal, "Thursday");
+  assert.equal(merged.days[first].completed, true);
+  assert.equal(merged.days[first].translation, "ESV");
+  assert.equal(merged.days[second].journal, "Monday");
+  assert.equal(merged.lineSpacing, "open");
+  assert.equal(merged.passageSize, "lg");
+  assert.equal(remoteDay.journal, "");
+  assert.equal(local.days[first].completed, false);
+
+  const edits = hydrateState(merged);
+  edits.days[first].completed = false;
+  delete edits.days[first].completedAt;
+  delete edits.days[second];
+  const concurrent = hydrateState(merged);
+  concurrent.days[first].journal = "Updated elsewhere";
+  const cleared = mergeState(merged, edits, concurrent);
+  assert.equal(cleared.days[first].journal, "Updated elsewhere");
+  assert.equal(cleared.days[first].completed, false);
+  assert.equal("completedAt" in cleared.days[first], false);
+  assert.equal(second in cleared.days, false);
+
+  // A stale tab changing only a setting must not resurrect removed days.
+  const stale = hydrateState(merged);
+  stale.readingFocus = true;
+  assert.deepEqual(mergeState(merged, stale, defaultState()).days, defaultState().days);
+  const denied = { getItem() { throw new Error("denied"); } };
+  assert.equal(stateApi.loadState(denied, { forUpdate: true }), null);
+  assert.deepEqual(stateApi.loadState(denied), defaultState());
+}
+
+console.log("test-state.mjs: multi-tab merges, hydration, persistence, backup, summary, focus, spacing, and restore-navigation cases ok");
