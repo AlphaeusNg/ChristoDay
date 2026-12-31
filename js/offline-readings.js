@@ -93,14 +93,14 @@
     return library;
   }
 
-  function load(storage) {
+  function load(storage, { forUpdate = false } = {}) {
     try {
       if (storage === undefined) storage = global.localStorage;
       const raw = storage?.getItem(STORAGE_KEY);
       if (raw && raw.length > MAX_LIBRARY_BYTES) return emptyLibrary();
       return hydrate(raw ? JSON.parse(raw) : null);
     } catch {
-      return emptyLibrary();
+      return forUpdate ? null : emptyLibrary();
     }
   }
 

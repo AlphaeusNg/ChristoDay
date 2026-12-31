@@ -19,6 +19,10 @@ test.beforeEach(async ({ page }) => {
     if (message.type() === "error") errors.push(`console: ${message.text()}`);
   });
 
+  await mockExternalRequests(page);
+});
+
+async function mockExternalRequests(page) {
   await page.route(/^https:\/\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -50,7 +54,7 @@ test.beforeEach(async ({ page }) => {
         : "application/javascript";
     await route.fulfill({ status: 200, contentType, body: "" });
   });
-});
+}
 
 test.afterEach(async ({ page }) => {
   await page.waitForTimeout(100);
@@ -1910,4 +1914,50 @@ test('More preserves browser chords and composition navigation', async ({ page }
       await expect(trigger).toBeFocused();
     }
   }
+});
+
+test("two tabs retain both notes and offline readings until a journal restore replaces history", async ({ page, context }) => {
+  const other = await context.newPage();
+  await mockExternalRequests(other);
+  const tabs = [[page, "2026-12-31"], [other, "2026-12-28"]];
+  for (const [tab, date] of tabs) {
+    await tab.goto(`./?d=${date}&tr=WEB`);
+    await expect(tab.locator("#passage-body")).toContainText("WEB book");
+  }
+  for (const [tab, date] of tabs) {
+    await tab.locator("#journal").fill(`Note for ${date}`);
+    await openMoreMenu(tab);
+    await tab.locator("#btn-save-reading").click();
+    await expect(tab.locator("#action-status")).toContainText("Saved this WEB");
+  }
+  for (const [tab, date] of tabs) {
+    await tab.reload();
+    await expect(tab.locator("#journal")).toHaveValue(`Note for ${date}`);
+    await openMoreMenu(tab);
+    await expect(tab.locator("#btn-remove-reading")).toBeVisible();
+    await expect(tab.locator("#passage-availability")).toContainText("2 of 30");
+  }
+  // Each tab still sees both copies. The second removal must not revive the first.
+  await other.locator("#btn-remove-reading").click();
+  await page.locator("#btn-remove-reading").click();
+  expect(await page.evaluate(() => Object.keys(ChristoReadings.load().items))).toEqual([]);
+
+  // This entry is absent from the restoring tab's base, so a merge would retain it.
+  await other.goto("./?d=2026-06-17&tr=WEB");
+  await other.locator("#journal").fill("Only in the other tab");
+  expect(await page.evaluate(() => ChristoState.loadState().days["2026-06-17"].journal))
+    .toBe("Only in the other tab");
+  await openMoreMenu(page);
+  const backup = await page.evaluate(() => {
+    const state = ChristoState.defaultState();
+    ChristoState.ensureDay(state, "2026-06-16").journal = "From backup";
+    return ChristoState.createBackup(state);
+  });
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#backup-file").setInputFiles({
+    name: "restore.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await expect(page.locator("#backup-status")).toHaveText("Backup restored.");
+  await page.reload();
+  expect(await page.evaluate(() => ChristoState.loadState())).toEqual(backup.state);
 });

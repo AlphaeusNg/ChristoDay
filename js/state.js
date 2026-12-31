@@ -64,13 +64,34 @@
     return hydrated;
   }
 
-  function loadState(storage) {
+  function mergeState(base, local, latest) {
+    const merged = hydrateState(latest);
+    for (const key of Object.keys(merged)) {
+      if (key !== "days" && local[key] !== base[key]) merged[key] = local[key];
+    }
+    for (const ymd of Object.keys(base.days)) {
+      if (!local.days[ymd]) delete merged.days[ymd];
+    }
+    for (const [ymd, day] of Object.entries(local.days)) {
+      // Rendering creates a blank day, even before the first edit.
+      const before = base.days[ymd] || blankDay(base.translation);
+      for (const key of new Set([...Object.keys(before), ...Object.keys(day)])) {
+        if (day[key] === before[key]) continue;
+        const target = ensureDay(merged, ymd);
+        if (key in day) target[key] = day[key];
+        else delete target[key];
+      }
+    }
+    return hydrateState(merged);
+  }
+
+  function loadState(storage, { forUpdate = false } = {}) {
     try {
       if (storage === undefined) storage = global.localStorage;
       const raw = storage?.getItem(STORAGE_KEY);
       return raw ? hydrateState(JSON.parse(raw)) : defaultState();
     } catch {
-      return defaultState();
+      return forUpdate ? null : defaultState();
     }
   }
 
@@ -152,14 +173,14 @@
     return summary;
   }
 
+  function blankDay(translation) {
+    return { completed: false, journal: "", translation: validTranslation(translation) };
+  }
+
   function ensureDay(state, ymd) {
     if (!isRecord(state.days)) state.days = {};
     if (!isRecord(state.days[ymd])) {
-      state.days[ymd] = {
-        completed: false,
-        journal: "",
-        translation: validTranslation(state.translation),
-      };
+      state.days[ymd] = blankDay(state.translation);
     }
     return state.days[ymd];
   }
@@ -172,6 +193,7 @@
     defaultState,
     hydrateState,
     loadState,
+    mergeState,
     saveState,
     createBackup,
     parseBackup,

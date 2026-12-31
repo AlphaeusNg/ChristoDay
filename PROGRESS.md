@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Preserve saves across tabs
+
+Journal and settings saves now apply only local changes to the latest stored data. Offline additions and removals reread the library first. Failed saves remain pending, and confirmed restores still replace the full journal and settings.
+
 ### 2026-12-10 — Weekday streak carries over from the previous weekday
 
 When today is a weekday that is not yet completed, the streak now counts back from the previous weekday instead of resetting to 0. Weekend results are unchanged. computeStreak moved to js/schedule.js as a pure function with schedule tests.

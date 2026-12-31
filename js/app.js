@@ -10,6 +10,8 @@
 
   let plan = null;
   let state = ChristoState.loadState();
+  let base = ChristoState.hydrateState(state);
+  let pendingRestore = false;
   let readings = ChristoReadings.load();
   let currentYmd = null;
   let observedToday = null;
@@ -53,7 +55,15 @@
   }
 
   function saveState() {
-    const saved = ChristoState.saveState(state);
+    // Retry a failed restore as a replacement, even on the next ordinary edit.
+    const latest = pendingRestore ? null : ChristoState.loadState(undefined, { forUpdate: true });
+    const next = pendingRestore ? state : latest && ChristoState.mergeState(base, state, latest);
+    const saved = !!next && ChristoState.saveState(next);
+    if (saved) {
+      state = next;
+      base = ChristoState.hydrateState(next);
+      pendingRestore = false;
+    }
     const status = $("#storage-status");
     if (status) {
       status.hidden = saved;
@@ -232,6 +242,7 @@
       getCurrentYmd: () => currentYmd,
       replaceState: (next) => {
         state = next;
+        pendingRestore = true;
       },
       saveState,
       renderDay,
@@ -644,7 +655,12 @@
         })),
       },
     };
-    const result = ChristoReadings.put(readings, entry);
+    const latest = ChristoReadings.load(undefined, { forUpdate: true });
+    if (!latest) {
+      actions.announceAction("Could not save on this device.");
+      return;
+    }
+    const result = ChristoReadings.put(latest, entry);
     if (!result.ok) {
       const message = result.reason === "full"
         ? "Offline reading storage is full. Remove a saved reading first."
@@ -680,8 +696,9 @@
 
   function removeCurrentReading() {
     const tr = currentTranslation();
-    const next = ChristoReadings.remove(readings, currentYmd, tr);
-    if (!ChristoReadings.save(next)) {
+    const latest = ChristoReadings.load(undefined, { forUpdate: true });
+    const next = latest && ChristoReadings.remove(latest, currentYmd, tr);
+    if (!next || !ChristoReadings.save(next)) {
       actions.announceAction("Could not remove the saved reading.");
       return;
     }
