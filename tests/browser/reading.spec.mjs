@@ -891,6 +891,34 @@ test("resizes the passage and remembers the choice", async ({ page }) => {
   expect(saved.passageSize).toBe("sm");
 });
 
+for (const [date, target] of [
+  ["2026-06-16", "#journal"],
+  ["2026-06-20", "#btn-next"],
+  ["2026-06-12", "#btn-next"],
+]) {
+  test(`Enter on journal history for ${date} focuses ${target}`, async ({ page }) => {
+    await page.addInitScript((ymd) => {
+      localStorage.setItem("christoday.v1", JSON.stringify({
+        translation: "WEB",
+        days: { [ymd]: { journal: "Saved reflection" } },
+      }));
+    }, date);
+    await page.goto("./?d=2026-06-19&tr=WEB");
+    await page.locator("#journal-history > summary").click();
+    await page.locator(".history-result").press("Enter");
+    await expect(page.locator("#date-pick")).toHaveValue(date);
+    await expect(page.locator(target)).toBeFocused();
+    if (target === "#journal") {
+      await expect(page.locator("#passage-body")).toContainText("WEB book 40 chapter 1");
+      await expect(page.locator("#passage-body")).toHaveAttribute("aria-busy", "false");
+    }
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await page.evaluate(selector => document.activeElement === document.querySelector(selector), target)).toBe(true);
+    if (target === "#journal") await expect(page.locator(target)).toHaveValue("Saved reflection");
+    else await expect(page.locator("#journal")).toBeHidden();
+  });
+}
+
 test("searches journal history on device and opens the original note", async ({ page }) => {
   const leaked = [];
   page.on("request", (request) => {

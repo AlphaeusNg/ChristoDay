@@ -509,8 +509,18 @@
   }
 
   async function openHistoryReading(ymd) {
-    await renderDay(ymd);
-    $("#journal")?.scrollIntoView({ block: "center", inline: "nearest" });
+    // renderDay rebuilds history and fills the editor before awaiting passage text.
+    const rendered = renderDay(ymd);
+    const journal = $("#journal");
+    if (journal && !journal.closest("[hidden]")) {
+      journal.focus({ preventScroll: true });
+    } else {
+      // Without a visible journal (weekends or dates before the plan starts),
+      // focus Next day, which moves toward Monday or the start of the plan.
+      $("#btn-next")?.focus({ preventScroll: true });
+    }
+    await rendered;
+    journal?.scrollIntoView({ block: "center", inline: "nearest" });
   }
 
   async function renderDay(ymd, options = {}) {
