@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Keep keyboard focus in cross-reference previews
+
+When a preview replaces a focused link, focus moves to the popover body. Escape returns to the original verse marker even after the preview loads. Playwright covers both loading and loaded states.
+
 ### 2026-12-31 — Preserve other tabs’ saves after a failed restore
 
 Restore now records stored history at confirmation. Retries and read-only exports apply later changes from other tabs to the restored journal and its unsaved edits. Playwright covers the two-tab retry and export alongside immediate history replacement.

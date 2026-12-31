@@ -1540,6 +1540,35 @@ test("incomplete remote tags stay text beside trusted passage and reference mark
   expect(await page.evaluate(() => Boolean(window.__unsafeTail || window.__unsafeCommentTail))).toBe(false);
 });
 
+test("keyboard reference preview keeps focus and Escape returns to the verse marker", async ({ page }) => {
+  await page.route(/^https:\/\/bolls\.life\//, route => route.fulfill({
+    json: Array.from({ length: 120 }, (_, index) => ({
+      verse: index + 1,
+      text: "Passage text.",
+      comment: index === 0 ? '<a href="WEB/43/3/16">John 3:16</a>' : "",
+    })),
+  }));
+  await page.goto("./?d=2026-06-16&tr=WEB");
+  const marker = page.locator("#passage-body .fn-mark").first();
+  const body = page.locator("#ref-popover-body");
+  await marker.press("Enter");
+  await expect(marker).toBeFocused();
+  await page.evaluate(() => {
+    ChristoBible.fetchVersePreview = () => new Promise(resolve => {
+      window.__finishPreview = () => resolve({ label: "John 3:16", translation: "WEB", text: "Preview text." });
+    });
+  });
+  await body.locator(".xref-link").press("Enter");
+  await expect(body).toContainText("Loading");
+  await expect(body).toBeFocused();
+  await page.evaluate(() => window.__finishPreview());
+  await expect(body).toHaveText("Preview text.");
+  await expect(body).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ref-popover")).toBeHidden();
+  await expect(marker).toBeFocused();
+});
+
 test("a superseded cross-reference preview cannot replace newly opened references", async ({ page }) => {
   await page.route(/^https:\/\/bolls\.life\//, route => route.fulfill({
     json: Array.from({ length: 120 }, (_, index) => ({

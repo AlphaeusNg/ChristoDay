@@ -55,10 +55,13 @@
       const heading = $("#ref-popover-title");
       const body = $("#ref-popover-body");
       if (!popover || !heading || !body) return;
-      if (!popover.contains(anchor)) openingAnchor = anchor;
+      if (anchor.isConnected && !popover.contains(anchor)) openingAnchor = anchor;
       heading.textContent = title;
+      const focused = document.activeElement;
+      const replacingFocus = focused !== body && body.contains(focused);
       body.innerHTML = bodyHtml;
       place(anchor);
+      if (replacingFocus) body.focus({ preventScroll: true });
     }
 
     function verseRecord(chapter, verse) {
