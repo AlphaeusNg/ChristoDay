@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Restore large journal backups
+
+Export and restore now share a 10,000,000-byte UTF-8 limit. Downloads switch to compact JSON when indentation would exceed the limit. If compact JSON is still too large, the existing backup error appears and no file is downloaded.
+
 ### 2026-12-31 — Preserve saves across tabs
 
 Journal and settings saves now apply only local changes to the latest stored data. Offline additions and removals reread the library first. Failed saves remain pending, and confirmed restores still replace the full journal and settings.

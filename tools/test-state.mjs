@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const sandbox = { window: {} };
+const sandbox = { window: {}, Blob };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(join(root, "js/state.js"), "utf8"), sandbox);
@@ -135,6 +135,94 @@ assert.throws(
   /missing reading data/
 );
 assert.throws(() => stateApi.parseBackup(" ".repeat(stateApi.MAX_BACKUP_BYTES + 1)), /too large/);
+
+// Exercise the bound download and file-input handlers without browser storage quotas.
+assert.equal(stateApi.MAX_BACKUP_BYTES, 10_000_000);
+const handlers = {};
+const status = {};
+let journalState;
+let download;
+Object.assign(sandbox, {
+  ChristoState: stateApi,
+  ChristoSchedule: scheduleApi,
+  URL: {
+    createObjectURL(file) { download = file; return "blob:backup"; },
+    revokeObjectURL() {},
+  },
+  document: {
+    createElement: () => ({ click() {}, remove() {} }),
+    body: { appendChild() {} },
+  },
+  setTimeout: (callback) => callback(),
+});
+sandbox.window.confirm = () => true;
+vm.runInContext(readFileSync(join(root, "js/journal-backup.js"), "utf8"), sandbox);
+sandbox.window.ChristoJournalBackup.create({
+  $: (id) => id === "#backup-status" ? status : {
+    addEventListener(type, callback) { handlers[id] = callback; },
+  },
+  getState: () => journalState,
+  getCurrentYmd: () => todayYmd,
+  replaceState: (value) => { journalState = value; },
+  getPlan: () => plan,
+  applyPassageSize() {},
+  applyLineSpacing() {},
+  applyFocus() {},
+  applyShareNotePreference() {},
+  saveState: () => false,
+  renderDay() {},
+}).bind();
+
+function exportJournal(state) {
+  journalState = state;
+  download = undefined;
+  handlers["#btn-backup"]();
+  return download;
+}
+
+function importJournal(file) {
+  return handlers["#backup-file"]({ currentTarget: { files: [file] } });
+}
+
+async function roundTrip(state) {
+  const file = exportJournal(state);
+  assert.equal(status.textContent, "Backup downloaded.");
+  journalState = null;
+  await importJournal(file);
+  assert.match(status.textContent, /restored for this visit/);
+  assert.deepEqual(journalState, Object.assign(stateApi.hydrateState(state), { currentYmd: todayYmd }));
+  return file;
+}
+
+const smallFile = await roundTrip(hydrated);
+assert.ok((await smallFile.text()).startsWith('{\n  "product"'));
+const chinese = stateApi.defaultState();
+for (let i = 0; i < 100; i++) {
+  const date = new Date(Date.UTC(2026, 5, 15 + i)).toISOString().slice(0, 10);
+  chinese.days[date] = { journal: "恩".repeat(3500) + i, translation: "WEB", completed: true };
+}
+const chineseFile = await roundTrip(chinese);
+assert.ok(chineseFile.size > 1_050_000 && chineseFile.size < 1_070_000);
+assert.ok((await chineseFile.text()).includes("\n"));
+
+const boundary = stateApi.defaultState();
+const entry = { journal: "恩".repeat(3_300_000), translation: "WEB", completed: false };
+boundary.days[todayYmd] = entry;
+const compact = () => JSON.stringify(stateApi.createBackup(boundary, exportedAt, todayYmd));
+entry.journal += "x".repeat(stateApi.MAX_BACKUP_BYTES - Buffer.byteLength(compact()));
+const compactFile = await roundTrip(boundary);
+assert.equal(compactFile.size, stateApi.MAX_BACKUP_BYTES);
+assert.ok(!(await compactFile.text()).includes("\n"));
+
+entry.journal += "x";
+assert.equal(exportJournal(boundary), undefined);
+assert.equal(status.textContent, "Could not create a backup on this device.");
+const oversized = compact();
+assert.equal(Buffer.byteLength(oversized), stateApi.MAX_BACKUP_BYTES + 1);
+assert.throws(() => stateApi.parseBackup(oversized), /too large/);
+await importJournal(new Blob([oversized]));
+assert.equal(status.textContent, "That backup is too large.");
+assert.equal(journalState, boundary);
 
 const datedBackup = stateApi.createBackup(hydrated, exportedAt, "2026-06-16");
 assert.equal(datedBackup.currentYmd, "2026-06-16");

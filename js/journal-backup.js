@@ -19,8 +19,14 @@
       try {
         const state = deps.getState();
         const currentYmd = deps.getCurrentYmd();
-        const payload = `${JSON.stringify(ChristoState.createBackup(state, undefined, currentYmd), null, 2)}\n`;
-        const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+        const backup = ChristoState.createBackup(state, undefined, currentYmd);
+        const options = { type: "application/json" };
+        let file = new Blob([JSON.stringify(backup, null, 2), "\n"], options);
+        if (file.size > ChristoState.MAX_BACKUP_BYTES) {
+          file = new Blob([JSON.stringify(backup)], options);
+          if (file.size > ChristoState.MAX_BACKUP_BYTES) throw new Error("That backup is too large.");
+        }
+        const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
         link.download = `christoday-backup-${ChristoSchedule.partsInSingapore().ymd}.json`;
