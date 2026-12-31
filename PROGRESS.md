@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Keep keyboard focus when opening journal history
+
+Opening a saved note focuses the editor immediately. Weekend and pre-plan entries focus Next day. The existing scroll after loading is unchanged. Playwright covers Enter on all three kinds of dates.
+
 ### 2026-12-31 — Restore large journal backups
 
 Export and restore now share a 10,000,000-byte UTF-8 limit. Downloads switch to compact JSON when indentation would exceed the limit. If compact JSON is still too large, the existing backup error appears and no file is downloaded.
