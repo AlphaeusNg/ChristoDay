@@ -5,7 +5,7 @@
   const STORAGE_KEY = "christoday.v1";
   const BACKUP_PRODUCT = "ChristoDay";
   const BACKUP_SCHEMA_VERSION = 1;
-  const MAX_BACKUP_BYTES = 1_000_000;
+  const MAX_BACKUP_BYTES = 10_000_000;
   const TRANSLATIONS = new Set(["WEB", "ESV", "NKJV"]);
 
   function isRecord(value) {
@@ -138,7 +138,7 @@
 
   function parseBackup(raw) {
     if (typeof raw !== "string") throw new Error("Choose a valid JSON backup.");
-    if (raw.length > MAX_BACKUP_BYTES) throw new Error("That backup is too large.");
+    if (new Blob([raw]).size > MAX_BACKUP_BYTES) throw new Error("That backup is too large.");
 
     let parsed;
     try {
