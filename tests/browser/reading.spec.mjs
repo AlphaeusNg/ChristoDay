@@ -465,7 +465,8 @@ test("resumes the newest unfinished journal even when it is older than 80 weekda
   const resume = page.locator("#btn-continue-incomplete");
   await expect(resume).toBeVisible();
   await expect(resume).toHaveText("Continue Tuesday, 16 June 2026");
-  await resume.click();
+  await resume.press("Enter");
+  await expect(page.locator("#journal")).toBeFocused();
   await expect(page.locator("#date-pick")).toHaveValue("2026-06-16");
   await expect(page.locator("#journal")).toHaveValue("Return to the grace I saw in Matthew.");
 });
@@ -1159,7 +1160,8 @@ test("weekly catch-up opens and completes the selected historical day", async ({
   await expect(panel).toBeVisible();
   await panel.locator("summary").click();
   await expect(panel.locator("button")).toHaveCount(5);
-  await panel.getByRole("button", { name: /^Tuesday/ }).click();
+  await panel.getByRole("button", { name: /^Tuesday/ }).press("Enter");
+  await expect(page.locator("#journal")).toBeFocused();
   await expect(page.locator("#date-pick")).toHaveValue("2026-06-16");
   await page.locator("#btn-complete").click();
   await expect(panel.locator("button")).toHaveCount(4);

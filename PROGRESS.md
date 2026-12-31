@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Keep keyboard focus after weekly catch-up and Continue
+
+Both controls now focus the destination journal immediately without scrolling, falling back to Next day when the journal is hidden. Journal history keeps its existing scroll behavior. Playwright presses Enter on both controls and checks journal focus.
+
 ### 2026-12-31 — Include other tabs’ journal entries in backups
 
 Downloads merge the latest device history with unsaved edits without changing storage or the tab’s state. Pending restores export the replacement history. If storage cannot be read, downloads use the current tab’s state. Playwright covers all three paths.
