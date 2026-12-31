@@ -155,7 +155,7 @@
       button.className = "btn";
       button.dataset.catchUpDate = date;
       button.textContent = `${reading.weekdayName} · ${reading.fullRef}`;
-      button.addEventListener("click", () => renderDay(date));
+      button.addEventListener("click", () => openReadingAndFocus(date));
       list.appendChild(button);
     }
   }
@@ -328,7 +328,7 @@
     $("#btn-today")?.addEventListener("click", () => renderDay(ChristoSchedule.partsInSingapore().ymd));
     $("#btn-continue-incomplete")?.addEventListener("click", () => {
       const ymd = $("#btn-continue-incomplete")?.dataset.ymd;
-      if (ymd) renderDay(ymd);
+      if (ymd) openReadingAndFocus(ymd);
     });
     $("#btn-complete")?.addEventListener("click", toggleComplete);
     $("#btn-save-reading")?.addEventListener("click", saveCurrentReading);
@@ -515,7 +515,12 @@
   }
 
   async function openHistoryReading(ymd) {
-    // renderDay rebuilds history and fills the editor before awaiting passage text.
+    await openReadingAndFocus(ymd);
+    $("#journal")?.scrollIntoView({ block: "center", inline: "nearest" });
+  }
+
+  function openReadingAndFocus(ymd) {
+    // Focus before passage text arrives so a late response cannot steal focus.
     const rendered = renderDay(ymd);
     const journal = $("#journal");
     if (journal && !journal.closest("[hidden]")) {
@@ -525,8 +530,7 @@
       // focus Next day, which moves toward Monday or the start of the plan.
       $("#btn-next")?.focus({ preventScroll: true });
     }
-    await rendered;
-    journal?.scrollIntoView({ block: "center", inline: "nearest" });
+    return rendered;
   }
 
   async function renderDay(ymd, options = {}) {
