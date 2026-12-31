@@ -910,6 +910,33 @@ test("reads aloud, stops, and resets after completion or speech errors", async (
   await expect(page.locator("#btn-listen")).toHaveAccessibleName("Stop");
 });
 
+test("keeps keyboard focus in each reading stepper at both limits", async ({ page }) => {
+  await page.goto("./?d=2026-06-16&tr=WEB");
+  await openMoreMenu(page);
+
+  for (const [lower, upper] of [
+    ["#btn-type-smaller", "#btn-type-larger"],
+    ["#btn-leading-tighter", "#btn-leading-looser"],
+  ]) {
+    const decrease = page.locator(lower);
+    const increase = page.locator(upper);
+    await decrease.focus();
+    await page.keyboard.press("Enter");
+    await expect(decrease).toBeDisabled();
+    await expect(page.locator("#btn-more")).toHaveAttribute("aria-expanded", "true");
+    await expect(increase).toBeEnabled();
+    await expect(increase).toBeFocused();
+
+    await page.keyboard.press("Space");
+    await expect(increase).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(increase).toBeDisabled();
+    await expect(page.locator("#btn-more")).toHaveAttribute("aria-expanded", "true");
+    await expect(decrease).toBeEnabled();
+    await expect(decrease).toBeFocused();
+  }
+});
+
 test("resizes the passage and remembers the choice", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -1671,6 +1698,7 @@ test("keeps reading tools in More options and leaves shortcuts working", async (
   await expect(page.locator("#btn-more")).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("+");
   await expect(page.locator("html")).toHaveAttribute("data-passage-size", "lg");
+  await expect(page.locator("#btn-more")).toBeFocused();
   await openMoreMenu(page);
   await expect(page.locator("#btn-type-larger")).toBeDisabled();
   await expect(page.locator("#btn-more")).toHaveAttribute("aria-expanded", "true");

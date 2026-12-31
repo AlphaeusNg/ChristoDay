@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Keep keyboard focus at reading stepper limits
+
+When a focused text-size or line-spacing button disables itself, focus moves to its enabled partner and More options stays open. Initialization, restore and global shortcuts bypass this focus change. Playwright covers all four limits and checks that the size shortcut leaves focus on More options.
+
 ### 2026-12-31 — Keep keyboard focus after weekly catch-up and Continue
 
 Both controls now focus the destination journal immediately without scrolling, falling back to Next day when the journal is hidden. Journal history keeps its existing scroll behavior. Playwright presses Enter on both controls and checks journal focus.

@@ -295,6 +295,18 @@
       if (text) text.textContent = label;
     }
 
+    function bindStepper(decrease, increase, shift) {
+      function bindButton(button, opposite, delta) {
+        button?.addEventListener("click", () => {
+          const hadFocus = document.activeElement === button;
+          shift(delta);
+          if (hadFocus && button.disabled) opposite?.focus();
+        });
+      }
+      bindButton(decrease, increase, -1);
+      bindButton(increase, decrease, 1);
+    }
+
     function bind() {
       window.addEventListener("pagehide", () => {
         if (!speaking) return;
@@ -329,10 +341,8 @@
         applyShareNotePreference(!state().includeShareNote);
         deps.saveState();
       });
-      $("#btn-type-smaller")?.addEventListener("click", () => shiftPassageSize(-1));
-      $("#btn-type-larger")?.addEventListener("click", () => shiftPassageSize(1));
-      $("#btn-leading-tighter")?.addEventListener("click", () => shiftLineSpacing(-1));
-      $("#btn-leading-looser")?.addEventListener("click", () => shiftLineSpacing(1));
+      bindStepper($("#btn-type-smaller"), $("#btn-type-larger"), shiftPassageSize);
+      bindStepper($("#btn-leading-tighter"), $("#btn-leading-looser"), shiftLineSpacing);
       $("#btn-focus")?.addEventListener("click", toggleFocus);
     }
 
