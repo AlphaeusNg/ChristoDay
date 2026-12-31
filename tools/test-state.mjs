@@ -162,6 +162,7 @@ sandbox.window.ChristoJournalBackup.create({
     addEventListener(type, callback) { handlers[id] = callback; },
   },
   getState: () => journalState,
+  getExportState: () => journalState,
   getCurrentYmd: () => todayYmd,
   replaceState: (value) => { journalState = value; },
   getPlan: () => plan,

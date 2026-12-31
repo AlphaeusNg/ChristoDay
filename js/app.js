@@ -54,10 +54,15 @@
     }, { passive: true });
   }
 
+  function snapshotForUpdate() {
+    // A restored backup replaces history, including while a failed save awaits retry.
+    if (pendingRestore) return state;
+    const latest = ChristoState.loadState(undefined, { forUpdate: true });
+    return latest && ChristoState.mergeState(base, state, latest);
+  }
+
   function saveState() {
-    // Retry a failed restore as a replacement, even on the next ordinary edit.
-    const latest = pendingRestore ? null : ChristoState.loadState(undefined, { forUpdate: true });
-    const next = pendingRestore ? state : latest && ChristoState.mergeState(base, state, latest);
+    const next = snapshotForUpdate();
     const saved = !!next && ChristoState.saveState(next);
     if (saved) {
       state = next;
@@ -236,6 +241,7 @@
       writeClipboard: (text) => actions.writeClipboard(text),
     });
     backups = ChristoJournalBackup.create({
+      getExportState: () => snapshotForUpdate() ?? state,
       $,
       getState: () => state,
       getPlan: () => plan,

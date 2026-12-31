@@ -424,6 +424,10 @@ narration and chapter comments never reached the page.
 
 ## Cycle log
 
+### 2026-12-31 — Include other tabs’ journal entries in backups
+
+Downloads merge the latest device history with unsaved edits without changing storage or the tab’s state. Pending restores export the replacement history. If storage cannot be read, downloads use the current tab’s state. Playwright covers all three paths.
+
 ### 2026-12-31 — Keep keyboard focus when opening journal history
 
 Opening a saved note focuses the editor immediately. Weekend and pre-plan entries focus Next day. The existing scroll after loading is unchanged. Playwright covers Enter on all three kinds of dates.

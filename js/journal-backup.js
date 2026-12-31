@@ -17,7 +17,7 @@
 
     function downloadBackup() {
       try {
-        const state = deps.getState();
+        const state = deps.getExportState();
         const currentYmd = deps.getCurrentYmd();
         const backup = ChristoState.createBackup(state, undefined, currentYmd);
         const options = { type: "application/json" };
